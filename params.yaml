@@ -2,19 +2,28 @@ AUGMENTATION: True
 AUGMENTATION_ROTATION_FACTOR: [-0.5, 0.5]
 AUGMENTATION_CONTRAST_FACTOR: 0.3
 AUGMENTATION_BRIGHTNESS_FACTOR: 0.15
-RANDOM_ZOOM: [-0.2, 0.1]
-IMAGE_SIZE: [224, 224, 3] # as per the keras VGG 16 model
-BATCH_SIZE: 128
+RANDOM_ZOOM: [-0.3, 0.1] # slightly wider scale range
+IMAGE_SIZE: [224, 224, 3] # later experiment: [288, 288, 3] with BATCH_SIZE 32
+BATCH_SIZE: 64 # back to the size your earlier runs used
 INCLUDE_TOP: False
-EPOCHS: 70
-FINE_TUNE_EPOCHS: 30
+EPOCHS: 25 # head phase; early stopping decides
+FINE_TUNE_EPOCHS: 60 # early stopping decides
 CLASSES: 2
 WEIGHTS: imagenet
-MODEL_ARCHITECTURE: efficientnetv2s # supported: vgg16, efficientnetv2s
-LEARNING_RATE: 0.0001
+MODEL_ARCHITECTURE: vgg16 # supported: vgg16, efficientnetv2s
+LEARNING_RATE: 0.0003 # head phase, was 1e-4
 FINE_TUNE_LEARNING_RATE: 0.00001
-FINE_TUNE_LAYERS: [block4_conv1, block4_conv2, block4_conv3, block5_conv1, block5_conv2, block5_conv3]
+FINE_TUNE_LAYERS:
+  - block3_conv1
+  - block3_conv2
+  - block3_conv3
+  - block4_conv1
+  - block4_conv2
+  - block4_conv3
+  - block5_conv1
+  - block5_conv2
+  - block5_conv3
 HEAD_DROPOUT_RATE: 0.5
 HEAD_L2_STRENGTH: 0.0005
-EARLY_STOPPING_PATIENCE: 10
+EARLY_STOPPING_PATIENCE: 12 # currently used in both head and fine-tune phases
 SEED: 42

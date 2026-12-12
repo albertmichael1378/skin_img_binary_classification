@@ -26,19 +26,25 @@ class PrepareCallback:
             self.config.tensorboard_root_log_dir,
             f"tb_logs_{phase}_{timestamp}",
         )
+        is_head = phase == "head"
         return [
             tf.keras.callbacks.TensorBoard(log_dir=tb_running_log_dir),
             tf.keras.callbacks.EarlyStopping(
                 monitor="val_auc",
                 mode="max",
                 min_delta=0.001,
-                patience=self.config.early_stopping_patience,
+                patience=5 if is_head else self.config.early_stopping_patience,
                 restore_best_weights=True,
+                verbose=1,
             ),
             tf.keras.callbacks.ReduceLROnPlateau(
                 monitor="val_auc",
                 mode="max",
-                min_delta=0.001, factor=0.5, patience=4, min_lr=1e-6,
+                min_delta=0.001,
+                factor=0.5,
+                patience=3 if is_head else 4,
+                min_lr=1e-6,
+                verbose=1,
             ),
             self._create_ckpt_callbacks(phase),
         ]
