@@ -28,6 +28,7 @@ class PrepareCallback:
         )
         is_head = phase == "head"
         return [
+            tf.keras.callbacks.TerminateOnNaN(),
             tf.keras.callbacks.TensorBoard(log_dir=tb_running_log_dir),
             tf.keras.callbacks.EarlyStopping(
                 monitor="val_auc",

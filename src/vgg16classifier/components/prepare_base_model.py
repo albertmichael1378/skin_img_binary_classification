@@ -256,8 +256,7 @@ class PrepareBaseModel:
             for layer in model.layers[:-freeze_till]:
                 layer.trainable = False
         x = tf.keras.layers.GlobalAveragePooling2D(
-            name="head_global_average_pooling"
-        )(model.output)
+            name="head_global_average_pooling", dtype="float32")(model.output)
         x = tf.keras.layers.Dense(
             units=256,
             activation="relu",

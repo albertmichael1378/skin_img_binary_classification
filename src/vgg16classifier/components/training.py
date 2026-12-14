@@ -43,6 +43,35 @@ def get_balanced_class_weights(labels):
     return class_weights
 
 
+class ActivationMonitor(tf.keras.callbacks.Callback):
+    def __init__(self, batch: tf.Tensor):
+        super().__init__()
+        self.batch = batch
+
+    def on_epoch_end(self, epoch: int, logs: dict | None = None) -> None:
+        probe = tf.keras.Model(
+            self.model.input,
+            [
+                self.model.get_layer("head_global_average_pooling").output,
+                self.model.get_layer("head_dense").output,
+            ],
+        )
+        gap, dense = probe(self.batch, training=False)
+
+        def max_abs(value: tf.Tensor) -> float:
+            return float(
+                tf.reduce_max(tf.abs(tf.cast(value, tf.float32))).numpy()
+            )
+
+        logger.info(
+            "Activation monitor epoch %d: max|GAP|=%.1f, max|head_dense|=%.1f "
+            "(float16 max 65504)",
+            epoch + 1,
+            max_abs(gap),
+            max_abs(dense),
+        )
+
+
 class Training:
     def __init__(self, config: TrainingConfig):
         self.config = config
@@ -267,7 +296,9 @@ class Training:
         write_run_metadata(metadata_path, metadata)
 
         try:
+            activation_batch = next(iter(self.valid_dataset))[0]
             head_callbacks = callback_factory("head")
+            head_callbacks.append(ActivationMonitor(activation_batch))
             head_history = self.model.fit(
                 self.train_dataset,
                 epochs=self.config.params_epochs,
@@ -307,6 +338,7 @@ class Training:
 
                 self._compile_model(self.config.params_fine_tune_learning_rate)
                 fine_tune_callbacks = callback_factory("fine_tune")
+                fine_tune_callbacks.append(ActivationMonitor(activation_batch))
                 fine_tune_history = self.model.fit(
                     self.train_dataset,
                     initial_epoch=completed_head_epochs,
