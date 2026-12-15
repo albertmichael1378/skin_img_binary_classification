@@ -8,7 +8,9 @@ import tempfile
 import zipfile
 
 import tensorflow as tf
-tf.keras.mixed_precision.set_global_policy("mixed_float16")  # before building the model
+#tf.keras.mixed_precision.set_global_policy("mixed_float16")  # before building the model
+# prepare_base_model.py, line 11
+tf.keras.mixed_precision.set_global_policy("float32")
 from pathlib import Path
 from vgg16classifier.entity.configaration_entities import PrepareBaseModelConfig
 from vgg16classifier.efficientnetv2s.model import build_backbone as build_efficientnetv2s

@@ -72,6 +72,60 @@ class ActivationMonitor(tf.keras.callbacks.Callback):
         )
 
 
+class StabilityMonitor(tf.keras.callbacks.Callback):
+    LAYERS = [
+        "block1_conv2",
+        "block3_conv3",
+        "block5_conv3",
+        "head_global_average_pooling",
+        "head_dense",
+    ]
+
+    def __init__(self, val_batch: tf.Tensor, train_batch: tf.Tensor):
+        super().__init__()
+        self.val_batch = val_batch
+        self.train_batch = train_batch
+
+    def _peaks(
+        self,
+        probe: tf.keras.Model,
+        batch: tf.Tensor,
+        training: bool,
+    ) -> dict[str, float | str]:
+        peaks = []
+        for output in probe(batch, training=training):
+            output = tf.cast(output, tf.float32)
+            if not bool(tf.reduce_all(tf.math.is_finite(output))):
+                peaks.append("NaN/inf")
+            else:
+                peaks.append(round(float(tf.reduce_max(tf.abs(output))), 1))
+        return dict(zip(self.LAYERS, peaks))
+
+    def on_epoch_end(self, epoch: int, logs: dict | None = None) -> None:
+        model = self.model
+        probe = tf.keras.Model(
+            model.input,
+            [model.get_layer(name).output for name in self.LAYERS],
+        )
+        non_finite_weights = [
+            weight.name
+            for weight in model.weights
+            if not np.isfinite(weight.numpy()).all()
+        ]
+        scale = getattr(model.optimizer, "dynamic_scale", None)
+        scale_value = float(scale.numpy()) if scale is not None else "n/a"
+        print(
+            f"[ep {epoch + 1}] eval  max|act|: "
+            f"{self._peaks(probe, self.val_batch, False)}"
+        )
+        print(
+            f"[ep {epoch + 1}] train max|act|: "
+            f"{self._peaks(probe, self.train_batch, True)} | "
+            f"non-finite weights: {non_finite_weights[:3]} | "
+            f"loss scale: {scale_value}"
+        )
+
+
 class Training:
     def __init__(self, config: TrainingConfig):
         self.config = config
@@ -296,9 +350,12 @@ class Training:
         write_run_metadata(metadata_path, metadata)
 
         try:
-            activation_batch = next(iter(self.valid_dataset))[0]
+            val_batch = next(iter(self.valid_dataset))[0]
+            train_batch = next(iter(self.train_dataset))[0]
             head_callbacks = callback_factory("head")
-            head_callbacks.append(ActivationMonitor(activation_batch))
+            head_callbacks.append(ActivationMonitor(val_batch))
+            if self.config.params_model_architecture == "vgg16":
+                head_callbacks.append(StabilityMonitor(val_batch, train_batch))
             head_history = self.model.fit(
                 self.train_dataset,
                 epochs=self.config.params_epochs,
@@ -338,7 +395,11 @@ class Training:
 
                 self._compile_model(self.config.params_fine_tune_learning_rate)
                 fine_tune_callbacks = callback_factory("fine_tune")
-                fine_tune_callbacks.append(ActivationMonitor(activation_batch))
+                fine_tune_callbacks.append(ActivationMonitor(val_batch))
+                if self.config.params_model_architecture == "vgg16":
+                    fine_tune_callbacks.append(
+                        StabilityMonitor(val_batch, train_batch)
+                    )
                 fine_tune_history = self.model.fit(
                     self.train_dataset,
                     initial_epoch=completed_head_epochs,
