@@ -15,8 +15,8 @@ class PrepareCallback:
         )
         return tf.keras.callbacks.ModelCheckpoint(
             filepath=str(phase_checkpoint_path),
-            monitor="val_auc",
-            mode="max",
+            monitor="val_loss",
+            mode="min",
             save_best_only=True,
         )
 
@@ -26,15 +26,14 @@ class PrepareCallback:
             self.config.tensorboard_root_log_dir,
             f"tb_logs_{phase}_{timestamp}",
         )
-        is_head = phase == "head"
         return [
             tf.keras.callbacks.TerminateOnNaN(),
             tf.keras.callbacks.TensorBoard(log_dir=tb_running_log_dir),
             tf.keras.callbacks.EarlyStopping(
-                monitor="val_auc",
-                mode="max",
-                min_delta=0.001,
-                patience=5 if is_head else self.config.early_stopping_patience,
+                monitor="val_loss",
+                mode="min",
+                min_delta=0.002,
+                patience=8,
                 restore_best_weights=True,
                 verbose=1,
             ),

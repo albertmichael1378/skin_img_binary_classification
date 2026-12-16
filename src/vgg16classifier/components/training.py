@@ -326,6 +326,7 @@ class Training:
         ],
     ):
         best_checkpoints: list[tuple[str, float, Path]] = []
+        best_validation_auc_by_phase: dict[str, float] = {}
 
         def record_best_checkpoint(
             phase: str,
@@ -340,6 +341,28 @@ class Training:
                 raise RuntimeError(
                     f"Training phase {phase!r} produced no finite val_auc values"
                 )
+            best_validation_auc_by_phase[phase] = max(valid_auc)
+
+            validation_loss = history.history.get("val_loss", [])
+            valid_losses = [
+                (index, float(loss))
+                for index, loss in enumerate(validation_loss)
+                if np.isfinite(loss)
+            ]
+            if not valid_losses:
+                raise RuntimeError(
+                    f"Training phase {phase!r} produced no finite val_loss values"
+                )
+            checkpoint_epoch, _ = min(valid_losses, key=lambda item: item[1])
+            if (
+                checkpoint_epoch >= len(validation_auc)
+                or not np.isfinite(validation_auc[checkpoint_epoch])
+            ):
+                raise RuntimeError(
+                    f"Best val_loss checkpoint for phase {phase!r} has no finite "
+                    "val_auc value"
+                )
+            checkpoint_auc = float(validation_auc[checkpoint_epoch])
 
             checkpoint_callbacks = [
                 callback
@@ -357,7 +380,7 @@ class Training:
                     f"Best checkpoint for phase {phase!r} was not saved: "
                     f"{checkpoint_path}"
                 )
-            best_checkpoints.append((phase, max(valid_auc), checkpoint_path))
+            best_checkpoints.append((phase, checkpoint_auc, checkpoint_path))
 
         repo_root = Path(__file__).resolve().parents[3]
         # Calculate balanced weights
@@ -535,6 +558,12 @@ class Training:
                 compile=False,
             )
             metadata["training"]["parameters"]["best_validation_auc_by_phase"] = {
+                phase: score
+                for phase, score in best_validation_auc_by_phase.items()
+            }
+            metadata["training"]["parameters"][
+                "checkpoint_validation_auc_by_phase"
+            ] = {
                 phase: score for phase, score, _ in best_checkpoints
             }
             metadata["training"]["parameters"]["selected_checkpoint_phase"] = (
