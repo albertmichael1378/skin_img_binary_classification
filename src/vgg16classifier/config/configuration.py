@@ -93,6 +93,7 @@ class ConfigurationManager:
         ])
 
         training_config = TrainingConfig(
+            use_grouped_split=self.params.USE_GROUPED_SPLIT,
             SEED=self.params.SEED,
             root_dir=Path(training.root_dir),
             metadata_dir=Path(training.metadata_dir),

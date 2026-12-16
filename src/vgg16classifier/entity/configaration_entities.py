@@ -30,6 +30,7 @@ class PrepareCallbacksConfig:
 @dataclass(frozen=True)
 class TrainingConfig:
     root_dir: Path
+    use_grouped_split: bool
     SEED: int
     metadata_dir: Path
     trained_model_path: Path

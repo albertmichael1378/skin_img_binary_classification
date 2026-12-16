@@ -169,7 +169,91 @@ class Training:
                     tf.keras.metrics.AUC(name="pr_auc", curve="PR"),
                 ],
             )
+            
+            
+            
+            
     def train_valid_generator(self):
+        if getattr(self.config, "use_grouped_split", False):
+            logger.info("Using StratifiedGroupKFold (lesion-aware) dataset pipeline from train_manifest.csv")
+            self._grouped_csv_train_valid_generator()
+        else:
+            logger.info("Using legacy image_dataset_from_directory random split pipeline")
+            self._directory_train_valid_generator()
+
+        if not getattr(self, "train_filepaths", None):
+            raise ValueError("No training samples were found")
+        if not getattr(self, "valid_filepaths", None):
+            raise ValueError("No validation samples were found")
+        if len(self.train_filepaths) != len(self.train_labels):
+            raise ValueError("Training filepaths and labels must have equal lengths")
+        if len(self.valid_filepaths) != len(self.valid_labels):
+            raise ValueError("Validation filepaths and labels must have equal lengths")
+    def _grouped_csv_train_valid_generator(self):
+        import pandas as pd
+        from sklearn.model_selection import StratifiedGroupKFold
+
+        manifest_path = Path(self.config.training_data_dir).parent / "train_manifest.csv"
+        if not manifest_path.is_file():
+            raise FileNotFoundError(
+                f"USE_GROUPED_SPLIT is enabled, but manifest was not found at: {manifest_path}"
+            )
+
+        manifest = pd.read_csv(manifest_path)
+
+        n_splits = round(1.0 / self.config.validation_split)
+        sgkf = StratifiedGroupKFold(
+            n_splits=n_splits,
+            shuffle=True,
+            random_state=self.config.SEED,
+        )
+        train_idx, val_idx = next(
+            sgkf.split(X=manifest, y=manifest["target_class"], groups=manifest["lesion_id"])
+        )
+
+        tr_df = manifest.iloc[train_idx].reset_index(drop=True)
+        val_df = manifest.iloc[val_idx].reset_index(drop=True)
+
+        assert set(tr_df["lesion_id"]).isdisjoint(set(val_df["lesion_id"])), (
+            "Train/Val lesion leakage detected!"
+        )
+
+        class_names = sorted(manifest["target_class"].unique())
+        self.class_indices = {name: index for index, name in enumerate(class_names)}
+
+        self.train_filepaths = tr_df["filepath"].tolist()
+        self.valid_filepaths = val_df["filepath"].tolist()
+
+        self.train_labels = [self.class_indices[c] for c in tr_df["target_class"]]
+        self.valid_labels = [self.class_indices[c] for c in val_df["target_class"]]
+
+        image_size = tuple(self.config.params_image_size[:-1])
+        batch_size = self.config.params_batch_size
+
+        def load_image(path, label):
+            img = tf.io.read_file(path)
+            img = tf.image.decode_jpeg(img, channels=3)
+            img = tf.image.resize(img, image_size)
+            img = tf.cast(img, tf.float32)
+            label = tf.expand_dims(tf.cast(label, tf.float32), axis=-1)
+            return img, label
+
+        def build_ds(paths, labels, is_training: bool):
+            ds = tf.data.Dataset.from_tensor_slices((paths, labels))
+            if is_training:
+                ds = ds.shuffle(
+                    buffer_size=len(paths),
+                    seed=self.config.SEED,
+                    reshuffle_each_iteration=True,
+                )
+            ds = ds.map(load_image, num_parallel_calls=tf.data.AUTOTUNE)
+            ds = ds.batch(batch_size)
+            return ds.prefetch(buffer_size=tf.data.AUTOTUNE)
+
+        self.train_dataset = build_ds(self.train_filepaths, self.train_labels, is_training=True)
+        self.valid_dataset = build_ds(self.valid_filepaths, self.valid_labels, is_training=False)
+
+    def _directory_train_valid_generator(self):
         # 1. Load Validation Dataset
         self.valid_dataset = tf.keras.utils.image_dataset_from_directory(
             directory=self.config.training_data_dir,
@@ -226,8 +310,13 @@ class Training:
 
     @staticmethod
     def save_model(path: Path, model: tf.keras.Model):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
         model.save(path)
+
     def save_weights(self, path: Path, model: tf.keras.Model):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
         model.save_weights(path)
 
     def train(
@@ -582,6 +671,7 @@ class Training_Old:
                 "augmentation": self.config.params_is_augmentation,
                 "image_size": list(self.config.params_image_size),
                 "validation_split": self.config.validation_split,
+                "use_grouped_split": getattr(self.config, "use_grouped_split", False),
                 "learning_rate": float(
                     tf.keras.backend.get_value(self.model.optimizer.learning_rate)
                 ),
