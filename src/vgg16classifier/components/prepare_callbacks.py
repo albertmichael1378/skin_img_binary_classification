@@ -42,7 +42,7 @@ class PrepareCallback:
                 mode="max",
                 min_delta=0.001,
                 factor=0.5,
-                patience=3 if is_head else 4,
+                patience=3 if phase == "head" else 4,
                 min_lr=1e-6,
                 verbose=1,
             ),
