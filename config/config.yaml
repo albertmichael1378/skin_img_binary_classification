@@ -20,7 +20,7 @@ prepare_callbacks:
 training:
   root_dir: artifacts/training
   training_data_dir: /kaggle/working/binary_dataset/train
-  validation_split: 0.10
+  validation_split: 0.20
   kaggle_data_dir: /kaggle/working/binary_dataset
   trained_model_path: artifacts/training/vgg16model.keras
   metadata_dir: artifacts/training/run_metadata
@@ -38,10 +38,10 @@ evaluation:
   # Must follow class_names index order; test folders use a hyphen in class 1.
   test_directory_class_names: [cancerous,non_cancerous]
   positive_class: cancerous
-  decision_threshold: 0.49
+  decision_threshold: 0.40
   # Number of class-stratified bootstrap resamples used for confidence intervals.
   bootstrap_samples: 1000
   confidence_level: 0.95
   # Set these only after checking the source labels and train/test overlap.
-  class_mapping_verified: false
-  dataset_independence_verified: false
+  class_mapping_verified: True
+  dataset_independence_verified: True

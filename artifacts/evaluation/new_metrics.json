@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "evaluated_at_utc": "2026-12-17T09:51:41.056999+00:00",
+  "model": {
+    "path": "artifacts/training/vgg16model.keras",
+    "sha256": "25eeb561df278de6cdaa82b8312a1764aab24d4aa5f10dd4f3daf38b4534db05"
+  },
+  "dataset": {
+    "root": "/kaggle/working/binary_dataset/eval",
+    "split": "configured_test_data",
+    "sample_count": 1000,
+    "class_indices": {
+      "cancerous": 0,
+      "non_cancerous": 1
+    },
+    "directory_class_names": [
+      "cancerous",
+      "non_cancerous"
+    ],
+    "class_counts": {
+      "cancerous": 500,
+      "non_cancerous": 500
+    },
+    "manifest_algorithm": "sha256(relative_path_and_file_size)",
+    "manifest_sha256": "192cf52f1c99b1a8dcdfaf3f0c22e4b7d8f8750f3fb94b28c07e4998105febd4",
+    "class_mapping_verified": false,
+    "dataset_independence_verified": false
+  },
+  "protocol": {
+    "positive_class": "cancerous",
+    "decision_threshold": 0.49,
+    "threshold_selection": "configured_before_evaluation; not tuned here",
+    "brier_skill_score_reference": "test_set_class_prevalence",
+    "bootstrap_samples": 1000,
+    "confidence_level": 0.95,
+    "confidence_interval_method": "stratified image-level percentile bootstrap; image independence is not verified"
+  },
+  "metrics": {
+    "accuracy": 0.7839999794960022,
+    "precision": 0.856783926486969,
+    "recall": 0.6819999814033508,
+    "sensitivity": 0.682,
+    "specificity": 0.886,
+    "f1_score": 0.7594654788418709,
+    "balanced_accuracy": 0.784,
+    "true_positive": 341,
+    "false_negative": 159,
+    "true_negative": 443,
+    "false_positive": 57,
+    "support": 1000,
+    "roc_auc": 0.8783,
+    "pr_auc": 0.8717617727357396,
+    "brier_score": 0.15397099241584425,
+    "brier_score_reference": 0.25,
+    "brier_skill_score": 0.384116030336623,
+    "loss": 0.4722764194011688,
+    "roc": 0.878197968006134,
+    "val_roc": 0.9032838940620422
+  },
+  "class_metrics": {
+    "cancerous": {
+      "precision": 0.8567839195979899,
+      "recall": 0.682,
+      "f1_score": 0.7594654788418709,
+      "support": 500
+    },
+    "non_cancerous": {
+      "precision": 0.7358803986710963,
+      "recall": 0.886,
+      "f1_score": 0.8039927404718694,
+      "support": 500
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "cancerous",
+      "non_cancerous"
+    ],
+    "rows": "true_label",
+    "columns": "predicted_label",
+    "matrix": [
+      [
+        341,
+        159
+      ],
+      [
+        57,
+        443
+      ]
+    ]
+  },
+  "confidence_intervals": {
+    "accuracy": {
+      "lower": 0.759,
+      "upper": 0.808025,
+      "confidence_level": 0.95
+    },
+    "precision": {
+      "lower": 0.8287753004427578,
+      "upper": 0.8868905904845564,
+      "confidence_level": 0.95
+    },
+    "recall": {
+      "lower": 0.64195,
+      "upper": 0.722,
+      "confidence_level": 0.95
+    },
+    "specificity": {
+      "lower": 0.85995,
+      "upper": 0.912,
+      "confidence_level": 0.95
+    },
+    "f1_score": {
+      "lower": 0.727891156462585,
+      "upper": 0.7892639008503352,
+      "confidence_level": 0.95
+    },
+    "balanced_accuracy": {
+      "lower": 0.759,
+      "upper": 0.808025,
+      "confidence_level": 0.95
+    },
+    "roc_auc": {
+      "lower": 0.8581755000000001,
+      "upper": 0.8972648,
+      "confidence_level": 0.95
+    },
+    "pr_auc": {
+      "lower": 0.849305225909088,
+      "upper": 0.8950192543628824,
+      "confidence_level": 0.95
+    },
+    "brier_score": {
+      "lower": 0.1407934956453712,
+      "upper": 0.1670283479096051,
+      "confidence_level": 0.95
+    },
+    "brier_score_reference": {
+      "lower": 0.25,
+      "upper": 0.25,
+      "confidence_level": 0.95
+    },
+    "brier_skill_score": {
+      "lower": 0.3318866083615796,
+      "upper": 0.4368260174185152,
+      "confidence_level": 0.95
+    }
+  }
+}
